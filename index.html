@@ -17,8 +17,61 @@
       color: #fafafa;
       margin: 0;
       padding: 12px;
-      padding-bottom: 32px;
+      padding-bottom: 36px;
+      transition: background-color 0.2s ease;
     }
+
+    /* Panel de Flash de Pantalla para Cámara Frontal */
+    #flashPantalla {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 155px;
+      background-color: #00ff66; /* Verde óptico PPG de alta absorción capilar */
+      z-index: 9999;
+      box-shadow: 0 8px 30px rgba(0, 255, 102, 0.55);
+      padding: 12px 16px;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      color: #051b11;
+    }
+    #flashPantalla.blanco {
+      background-color: #ffffff;
+      box-shadow: 0 8px 30px rgba(255, 255, 255, 0.65);
+      color: #0e1117;
+    }
+    .flash-instruccion {
+      font-size: 12px;
+      font-weight: bold;
+      margin-top: 18px;
+      line-height: 1.3;
+    }
+    .flash-controles {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .flash-btn {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.3);
+      background: rgba(0,0,0,0.12);
+      color: inherit;
+      cursor: pointer;
+    }
+    body.modo-frontal-activo {
+      padding-top: 168px;
+    }
+
     .header {
       text-align: center;
       padding: 8px 0 14px 0;
@@ -51,12 +104,37 @@
       border-bottom: 1px solid #262730;
       padding-bottom: 6px;
     }
+
+    /* Selector de cámara */
+    .selector-camara {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .btn-modo {
+      padding: 10px 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 11.5px;
+      font-weight: bold;
+      border-radius: 8px;
+      border: 1px solid #2a3142;
+      background: #1a1f2e;
+      color: #9fa6b2;
+      cursor: pointer;
+    }
+    .btn-modo.activo {
+      border-color: #00cc96;
+      background: rgba(0, 204, 150, 0.14);
+      color: #00cc96;
+    }
+
     .controles {
       display: flex;
       gap: 8px;
       margin-bottom: 10px;
     }
-    button {
+    button.accion {
       flex: 1;
       padding: 13px 8px;
       font-family: 'Courier New', monospace;
@@ -66,12 +144,17 @@
       border-radius: 8px;
       cursor: pointer;
     }
-    button:active { transform: scale(0.98); }
+    button.accion:active { transform: scale(0.98); }
     #btnIniciar { background-color: #ff4b4b; color: white; }
     #btnDetener { background-color: #31333f; color: #e2e8f0; }
     #btnReiniciar { background-color: #1f2937; color: #9ca3af; flex: 0.55; }
     #btnInstalar {
       width: 100%;
+      padding: 12px;
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
       background-color: #00cc96;
       color: #090b10;
       margin-bottom: 12px;
@@ -149,7 +232,11 @@
     }
     .btn-copiar {
       width: 100%;
+      padding: 11px;
       margin-top: 8px;
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      border-radius: 8px;
       background-color: #1e293b;
       color: #00cc96;
       border: 1px solid #00cc96;
@@ -157,6 +244,18 @@
   </style>
 </head>
 <body>
+
+  <!-- PANEL SUPERIOR DE FLASH DE PANTALLA (SOLO MODO FRONTAL) -->
+  <div id="flashPantalla">
+    <div class="flash-instruccion">
+      ▲ APOYA LA YEMA DEL DEDO SOBRE LA CÁMARA FRONTAL Y ESTA LUZ ▲<br>
+      <span style="font-weight:normal; font-size:10.5px;">(Sube el brillo de tu pantalla al máximo para mayor precisión)</span>
+    </div>
+    <div class="flash-controles">
+      <button class="flash-btn" onclick="alternarColorFlash()">Cambiar Luz (Verde / Blanca)</button>
+      <button class="flash-btn" onclick="detenerSensor()">Apagar Sensor</button>
+    </div>
+  </div>
 
   <div class="header">
     <h1>TRAYECTOR CARDÍACO M0</h1>
@@ -167,15 +266,27 @@
 
   <!-- SECCIÓN 1: SENSOR ÓPTICO PPG -->
   <div class="seccion">
-    <div class="titulo-sec">1. Sensor Óptico PPG (Flash + Lente Principal)</div>
+    <div class="titulo-sec">1. Sensor Óptico PPG (Dual: Trasero / Frontal)</div>
+
+    <div class="selector-camara">
+      <button id="modoTrasero" class="btn-modo activo" onclick="seleccionarCamara('environment')">
+        Trasera + Flash LED
+      </button>
+      <button id="modoFrontal" class="btn-modo" onclick="seleccionarCamara('user')">
+        Frontal + Flash Pantalla
+      </button>
+    </div>
+
     <div id="estado">
-      Cubre suavemente el <b>Flash LED y el lente superior grande</b> con tu dedo y pulsa <b>Encender Flash</b>.
+      Modo <b>Trasera + Flash LED</b>: cubre suavemente el flash y el lente superior grande con tu dedo.
     </div>
+
     <div class="controles">
-      <button id="btnIniciar" onclick="iniciarSensor()">Encender Flash</button>
-      <button id="btnDetener" onclick="detenerSensor()">Pausar</button>
-      <button id="btnReiniciar" onclick="reiniciarDatos()">Limpiar</button>
+      <button class="accion" id="btnIniciar" onclick="iniciarSensor()">Iniciar Sensor</button>
+      <button class="accion" id="btnDetener" onclick="detenerSensor()">Pausar</button>
+      <button class="accion" id="btnReiniciar" onclick="reiniciarDatos()">Limpiar</button>
     </div>
+
     <canvas id="ondaVivoCanvas" width="600" height="155"></canvas>
     <div class="leyenda">
       <span><span class="dot-rojo">━━</span> Señal Óptica Capilar (Pulso en Vivo)</span>
@@ -253,7 +364,6 @@
   <canvas id="procCanvas" width="64" height="64" style="display:none;"></canvas>
 
   <script>
-    // Registro de Service Worker para instalación PWA nativa
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -278,6 +388,7 @@
     let stream = null;
     let animId = null;
     let activo = false;
+    let modoCamara = 'environment'; // 'environment' (trasera) | 'user' (frontal)
 
     const video = document.getElementById('video');
     const procCanvas = document.getElementById('procCanvas');
@@ -298,32 +409,60 @@
     let subiendo = false;
     let valorAnterior = 0;
 
-    // Precisión de punto fijo BigInt (10^18) para evitar Momentum Falso (M0b)
     const ESCALA = 1000000000000000000n;
+
+    function seleccionarCamara(modo) {
+      if (activo) detenerSensor();
+      modoCamara = modo;
+      document.getElementById('modoTrasero').classList.toggle('activo', modo === 'environment');
+      document.getElementById('modoFrontal').classList.toggle('activo', modo === 'user');
+
+      const estado = document.getElementById('estado');
+      if (modo === 'environment') {
+        estado.innerHTML = "Modo <b>Trasera + Flash LED</b>: cubre suavemente el flash y el lente superior grande con tu dedo.";
+      } else {
+        estado.innerHTML = "Modo <b>Frontal + Flash de Pantalla</b>: al iniciar se encenderá la luz superior. Apoya tu dedo cubriendo el lente frontal y la zona iluminada.";
+      }
+    }
+
+    function alternarColorFlash() {
+      const panel = document.getElementById('flashPantalla');
+      panel.classList.toggle('blanco');
+    }
 
     async function iniciarSensor() {
       const estado = document.getElementById('estado');
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { ideal: "environment" },
+            facingMode: { exact: modoCamara },
             width: { ideal: 128 },
             height: { ideal: 128 },
             frameRate: { ideal: 60 }
           },
           audio: false
-        });
+        }).catch(() => navigator.mediaDevices.getUserMedia({
+          video: { facingMode: modoCamara, width: { ideal: 128 }, height: { ideal: 128 } },
+          audio: false
+        }));
 
         video.srcObject = stream;
         await video.play();
 
-        const track = stream.getVideoTracks()[0];
-        const capacidades = track.getCapabilities ? track.getCapabilities() : {};
-        if (capacidades.torch) {
-          await track.applyConstraints({ advanced: [{ torch: true }] });
-          estado.innerHTML = "<span style='color:#00cc96;'>● Flash LED activo.</span> Mantén el dedo quieto; las métricas se calculan automáticamente.";
+        if (modoCamara === 'environment') {
+          const track = stream.getVideoTracks()[0];
+          const capacidades = track.getCapabilities ? track.getCapabilities() : {};
+          if (capacidades.torch) {
+            await track.applyConstraints({ advanced: [{ torch: true }] });
+            estado.innerHTML = "<span style='color:#00cc96;'>● Flash LED trasero activo.</span> Mantén el dedo quieto.";
+          } else {
+            estado.innerHTML = "<span style='color:#ffd166;'>● Cámara trasera activa.</span> Activa la linterna si no encendió.";
+          }
         } else {
-          estado.innerHTML = "<span style='color:#ffd166;'>● Cámara activa.</span> Si el flash no encendió, activa la linterna.";
+          // Activar Flash de Pantalla superior para cámara frontal
+          document.getElementById('flashPantalla').style.display = 'flex';
+          document.body.classList.add('modo-frontal-activo');
+          estado.innerHTML = "<span style='color:#00cc96;'>● Flash de pantalla activo.</span> Apoya la yema sobre la cámara frontal (borde superior) tocando la luz.";
         }
 
         activo = true;
@@ -340,7 +479,9 @@
         stream.getTracks().forEach(t => t.stop());
         stream = null;
       }
-      document.getElementById('estado').innerHTML = "Sensor en pausa. Puedes reanudar o copiar tu serie R-R.";
+      document.getElementById('flashPantalla').style.display = 'none';
+      document.body.classList.remove('modo-frontal-activo');
+      document.getElementById('estado').innerHTML = "Sensor en pausa. Puedes cambiar de cámara, reanudar o copiar tu serie R-R.";
     }
 
     function reiniciarDatos() {
@@ -378,7 +519,12 @@
       const promRojo = sumaRojo / pixeles;
       const promVerde = sumaVerde / pixeles;
 
-      const señalInvertida = 255 - promRojo;
+      // Selección adaptativa de canal óptico:
+      // - Trasera + Flash LED: Canal Rojo (R)
+      // - Frontal + Flash Pantalla Verde/Blanca: Canal Verde (G)
+      const canalObjetivo = (modoCamara === 'environment') ? promRojo : promVerde;
+      const señalInvertida = 255 - canalObjetivo;
+
       bufferSeñal.push(señalInvertida);
       if (bufferSeñal.length > 180) bufferSeñal.shift();
 
@@ -388,8 +534,15 @@
         const filtrada = mediaCorta - mediaLarga;
         const ahora = performance.now();
 
-        if (promRojo > 120 && promRojo > promVerde * 1.4) {
-          if (filtrada > valorAnterior && filtrada > 0.15) {
+        // Validación de presencia de dedo según el modo óptico
+        const dedoDetectado = (modoCamara === 'environment')
+          ? (promRojo > 115 && promRojo > promVerde * 1.35)
+          : (promVerde > 65 || promRojo > 80);
+
+        const umbralPendiente = (modoCamara === 'environment') ? 0.15 : 0.08;
+
+        if (dedoDetectado) {
+          if (filtrada > valorAnterior && filtrada > umbralPendiente) {
             subiendo = true;
           } else if (subiendo && filtrada < valorAnterior) {
             subiendo = false;
@@ -483,7 +636,7 @@
       const max = Math.max(...ventana);
       const rango = (max - min) || 1;
 
-      vivoCtx.strokeStyle = "#ff4b4b";
+      vivoCtx.strokeStyle = (modoCamara === 'environment') ? "#ff4b4b" : "#00ff66";
       vivoCtx.lineWidth = 2.5;
       vivoCtx.beginPath();
       for (let i = 0; i < ventana.length; i++) {
