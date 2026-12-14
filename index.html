@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0e1117">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <title>Trayector M0 — Ley de Torres</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Courier New', monospace;
+      background-color: #0e1117;
+      color: #fafafa;
+      margin: 0;
+      padding: 12px;
+      padding-bottom: 32px;
+    }
+    .header {
+      text-align: center;
+      padding: 8px 0 14px 0;
+      border-bottom: 1px solid #262730;
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      font-size: 18px;
+      margin: 0;
+      color: #00cc96;
+      letter-spacing: 0.5px;
+    }
+    .header p {
+      font-size: 11px;
+      color: #9fa6b2;
+      margin: 4px 0 0 0;
+    }
+    .seccion {
+      background: #131722;
+      border: 1px solid #262730;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .titulo-sec {
+      font-size: 13px;
+      font-weight: bold;
+      color: #e2e8f0;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #262730;
+      padding-bottom: 6px;
+    }
+    .controles {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 13px 8px;
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      font-size: 13px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    #btnIniciar { background-color: #ff4b4b; color: white; }
+    #btnDetener { background-color: #31333f; color: #e2e8f0; }
+    #btnReiniciar { background-color: #1f2937; color: #9ca3af; flex: 0.55; }
+    #btnInstalar {
+      width: 100%;
+      background-color: #00cc96;
+      color: #090b10;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    #estado {
+      font-size: 12px;
+      color: #ffd166;
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .grid-metricas {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .tarjeta {
+      background: #1a1f2e;
+      border: 1px solid #2a3142;
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .tarjeta-etiqueta {
+      font-size: 9.5px;
+      color: #9fa6b2;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .tarjeta-valor {
+      font-size: 15px;
+      font-weight: bold;
+      color: #00cc96;
+      word-break: break-all;
+    }
+    .tarjeta-sub {
+      font-size: 9.5px;
+      color: #6b7280;
+      margin-top: 3px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 155px;
+      background: #090b10;
+      border: 1px solid #262730;
+      border-radius: 8px;
+      display: block;
+    }
+    .leyenda {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      font-size: 10.5px;
+      margin-top: 6px;
+      color: #cbd5e1;
+    }
+    .dot-rojo { color: #ff4b4b; font-weight: bold; }
+    .dot-verde { color: #00cc96; font-weight: bold; }
+    .dot-azul { color: #38bdf8; font-weight: bold; }
+
+    textarea {
+      width: 100%;
+      background: #090b10;
+      color: #00cc96;
+      border: 1px solid #31333f;
+      border-radius: 6px;
+      padding: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      margin-top: 6px;
+    }
+    .btn-copiar {
+      width: 100%;
+      margin-top: 8px;
+      background-color: #1e293b;
+      color: #00cc96;
+      border: 1px solid #00cc96;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>TRAYECTOR CARDÍACO M0</h1>
+    <p>Ley de Conservación de la Identidad — Teorema de Torres (M0 = D)</p>
+  </div>
+
+  <button id="btnInstalar" onclick="instalarApp()">Instalar App en Android</button>
+
+  <!-- SECCIÓN 1: SENSOR ÓPTICO PPG -->
+  <div class="seccion">
+    <div class="titulo-sec">1. Sensor Óptico PPG (Flash + Lente Principal)</div>
+    <div id="estado">
+      Cubre suavemente el <b>Flash LED y el lente superior grande</b> con tu dedo y pulsa <b>Encender Flash</b>.
+    </div>
+    <div class="controles">
+      <button id="btnIniciar" onclick="iniciarSensor()">Encender Flash</button>
+      <button id="btnDetener" onclick="detenerSensor()">Pausar</button>
+      <button id="btnReiniciar" onclick="reiniciarDatos()">Limpiar</button>
+    </div>
+    <canvas id="ondaVivoCanvas" width="600" height="155"></canvas>
+    <div class="leyenda">
+      <span><span class="dot-rojo">━━</span> Señal Óptica Capilar (Pulso en Vivo)</span>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 2: MÉTRICAS DE CONSERVACIÓN DE IDENTIDAD -->
+  <div class="seccion">
+    <div class="titulo-sec">2. Métricas de Conservación (Teorema de Torres)</div>
+    <div class="grid-metricas">
+      <div class="tarjeta">
+        <div class="tarjeta-etiqueta">Ritmo Cardíaco</div>
+        <div class="tarjeta-valor" id="m_bpm">--</div>
+        <div class="tarjeta-sub" id="m_n">n = 0 latidos</div>
+      </div>
+      <div class="tarjeta">
+        <div class="tarjeta-etiqueta">Identidad M0</div>
+        <div class="tarjeta-valor" id="m_m0">--</div>
+        <div class="tarjeta-sub" id="m_mn">Mn: -- ms</div>
+      </div>
+      <div class="tarjeta">
+        <div class="tarjeta-etiqueta">Conservación D</div>
+        <div class="tarjeta-valor" id="m_cons">--</div>
+        <div class="tarjeta-sub" id="m_factord">Factor D: --</div>
+      </div>
+    </div>
+
+    <div class="grid-metricas">
+      <div class="tarjeta">
+        <div class="tarjeta-etiqueta">Trayector (Ñ)</div>
+        <div class="tarjeta-valor" id="m_trayector">--</div>
+        <div class="tarjeta-sub">Σ ΔΦ</div>
+      </div>
+      <div class="tarjeta">
+        <div class="tarjeta-etiqueta">Diferencial ΔΦ</div>
+        <div class="tarjeta-valor" id="m_dphi">--</div>
+        <div class="tarjeta-sub" id="m_huella">Huella: --</div>
+      </div>
+      <div class="tarjeta">
+        <div class="tarjeta-etiqueta">Entropía Snat</div>
+        <div class="tarjeta-valor" id="m_snat" style="font-size:12px;">--</div>
+        <div class="tarjeta-sub">Mn / n!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 3: ONDA SINUSOIDAL COMPARATIVA -->
+  <div class="seccion">
+    <div class="titulo-sec">3. Onda Sinusoidal: Observado (Mn) vs. Puro (M0)</div>
+    <canvas id="ondaComparativaCanvas" width="600" height="155"></canvas>
+    <div class="leyenda">
+      <span><span class="dot-rojo">━━</span> Observado (Mn)</span>
+      <span><span class="dot-verde">━━</span> Identidad Natural (M0)</span>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 4: TRAZA DEL DIFERENCIAL DE FASE -->
+  <div class="seccion">
+    <div class="titulo-sec">4. Diferencial de Fase (ΔΦ) Latido a Latido</div>
+    <canvas id="faseCanvas" width="600" height="135"></canvas>
+    <div class="leyenda">
+      <span><span class="dot-azul">━━</span> ΔΦ Instantáneo</span>
+      <span><span style="color:#6b7280;">┄┄</span> Orden Puro (1.0000)</span>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 5: REGISTRO R-R EXPORTABLE -->
+  <div class="seccion">
+    <div class="titulo-sec">5. Registro de Intervalos R-R (ms)</div>
+    <textarea id="salidaRR" rows="2" readonly placeholder="Esperando latidos..."></textarea>
+    <button class="btn-copiar" id="btnCopiar" onclick="copiarRR()">Copiar Serie R-R</button>
+  </div>
+
+  <video id="video" playsinline style="display:none;"></video>
+  <canvas id="procCanvas" width="64" height="64" style="display:none;"></canvas>
+
+  <script>
+    // Registro de Service Worker para instalación PWA nativa
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    let eventoInstalacion = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      eventoInstalacion = e;
+      document.getElementById('btnInstalar').style.display = 'block';
+    });
+
+    async function instalarApp() {
+      if (!eventoInstalacion) return;
+      eventoInstalacion.prompt();
+      await eventoInstalacion.userChoice;
+      eventoInstalacion = null;
+      document.getElementById('btnInstalar').style.display = 'none';
+    }
+
+    let stream = null;
+    let animId = null;
+    let activo = false;
+
+    const video = document.getElementById('video');
+    const procCanvas = document.getElementById('procCanvas');
+    const procCtx = procCanvas.getContext('2d', { willReadFrequently: true });
+
+    const vivoCanvas = document.getElementById('ondaVivoCanvas');
+    const vivoCtx = vivoCanvas.getContext('2d');
+
+    const compCanvas = document.getElementById('ondaComparativaCanvas');
+    const compCtx = compCanvas.getContext('2d');
+
+    const faseCanvas = document.getElementById('faseCanvas');
+    const faseCtx = faseCanvas.getContext('2d');
+
+    let bufferSeñal = [];
+    let intervalosRR = [];
+    let ultimoPicoTiempo = 0;
+    let subiendo = false;
+    let valorAnterior = 0;
+
+    // Precisión de punto fijo BigInt (10^18) para evitar Momentum Falso (M0b)
+    const ESCALA = 1000000000000000000n;
+
+    async function iniciarSensor() {
+      const estado = document.getElementById('estado');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 128 },
+            height: { ideal: 128 },
+            frameRate: { ideal: 60 }
+          },
+          audio: false
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        const track = stream.getVideoTracks()[0];
+        const capacidades = track.getCapabilities ? track.getCapabilities() : {};
+        if (capacidades.torch) {
+          await track.applyConstraints({ advanced: [{ torch: true }] });
+          estado.innerHTML = "<span style='color:#00cc96;'>● Flash LED activo.</span> Mantén el dedo quieto; las métricas se calculan automáticamente.";
+        } else {
+          estado.innerHTML = "<span style='color:#ffd166;'>● Cámara activa.</span> Si el flash no encendió, activa la linterna.";
+        }
+
+        activo = true;
+        procesarFrame();
+      } catch (err) {
+        estado.innerHTML = "<span style='color:#ff4b4b;'>Error de cámara:</span> " + err.message;
+      }
+    }
+
+    function detenerSensor() {
+      activo = false;
+      if (animId) cancelAnimationFrame(animId);
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+      document.getElementById('estado').innerHTML = "Sensor en pausa. Puedes reanudar o copiar tu serie R-R.";
+    }
+
+    function reiniciarDatos() {
+      bufferSeñal = [];
+      intervalosRR = [];
+      ultimoPicoTiempo = 0;
+      subiendo = false;
+      valorAnterior = 0;
+      document.getElementById('salidaRR').value = "";
+      ['m_bpm','m_m0','m_cons','m_trayector','m_dphi','m_snat'].forEach(id => {
+        document.getElementById(id).innerText = "--";
+      });
+      document.getElementById('m_n').innerText = "n = 0 latidos";
+      document.getElementById('m_mn').innerText = "Mn: -- ms";
+      document.getElementById('m_factord').innerText = "Factor D: --";
+      document.getElementById('m_huella').innerText = "Huella: --";
+      vivoCtx.clearRect(0, 0, vivoCanvas.width, vivoCanvas.height);
+      compCtx.clearRect(0, 0, compCanvas.width, compCanvas.height);
+      faseCtx.clearRect(0, 0, faseCanvas.width, faseCanvas.height);
+    }
+
+    function procesarFrame() {
+      if (!activo) return;
+
+      procCtx.drawImage(video, 0, 0, 64, 64);
+      const frame = procCtx.getImageData(0, 0, 64, 64).data;
+
+      let sumaRojo = 0;
+      let sumaVerde = 0;
+      const pixeles = frame.length / 4;
+      for (let i = 0; i < frame.length; i += 4) {
+        sumaRojo += frame[i];
+        sumaVerde += frame[i + 1];
+      }
+      const promRojo = sumaRojo / pixeles;
+      const promVerde = sumaVerde / pixeles;
+
+      const señalInvertida = 255 - promRojo;
+      bufferSeñal.push(señalInvertida);
+      if (bufferSeñal.length > 180) bufferSeñal.shift();
+
+      if (bufferSeñal.length > 20) {
+        const mediaCorta = promedio(bufferSeñal.slice(-4));
+        const mediaLarga = promedio(bufferSeñal.slice(-25));
+        const filtrada = mediaCorta - mediaLarga;
+        const ahora = performance.now();
+
+        if (promRojo > 120 && promRojo > promVerde * 1.4) {
+          if (filtrada > valorAnterior && filtrada > 0.15) {
+            subiendo = true;
+          } else if (subiendo && filtrada < valorAnterior) {
+            subiendo = false;
+            const deltaMs = ahora - ultimoPicoTiempo;
+
+            if (ultimoPicoTiempo > 0 && deltaMs >= 300 && deltaMs <= 1500) {
+              intervalosRR.push(Number(deltaMs.toFixed(2)));
+              document.getElementById('salidaRR').value = intervalosRR.join(", ");
+              actualizarMotorTorres();
+            }
+            ultimoPicoTiempo = ahora;
+          }
+        }
+        valorAnterior = filtrada;
+      }
+
+      dibujarOndaVivo();
+      animId = requestAnimationFrame(procesarFrame);
+    }
+
+    function actualizarMotorTorres() {
+      const n = intervalosRR.length;
+      document.getElementById('m_n').innerText = `n = ${n} latidos`;
+
+      if (n < 2) {
+        const bpm1 = 60000 / intervalosRR[0];
+        document.getElementById('m_bpm').innerText = `${bpm1.toFixed(1)} BPM`;
+        document.getElementById('m_mn').innerText = `Mn: ${intervalosRR[0].toFixed(2)} ms`;
+        return;
+      }
+
+      const rrBig = intervalosRR.map(v => BigInt(Math.round(v * 1e6)) * 1000000000000n);
+
+      let trayectorBig = 0n;
+      const deltasFloat = [];
+
+      for (let i = 0; i < n - 1; i++) {
+        const dPhiBig = (rrBig[i + 1] * ESCALA) / rrBig[i];
+        trayectorBig += dPhiBig;
+        deltasFloat.push(Number(dPhiBig) / 1e18);
+      }
+
+      const sumaRRBig = rrBig.reduce((a, b) => a + b, 0n);
+      const mnBig = sumaRRBig / BigInt(n);
+      const mnMs = Number(mnBig) / 1e18;
+      const bpmPromedio = 60000 / mnMs;
+
+      const trayectorIdealBig = BigInt(n - 1) * ESCALA;
+      const factorDBig = (trayectorIdealBig * ESCALA) / trayectorBig;
+      const m0Big = (mnBig * factorDBig) / ESCALA;
+
+      const m0Ms = Number(m0Big) / 1e18;
+      const factorD = Number(factorDBig) / 1e18;
+      const trayectorN = Number(trayectorBig) / 1e18;
+
+      const errorFase = Math.abs(1.0 - factorD);
+      const conservacionPct = Math.max(0.0, (1.0 - errorFase) * 100.0);
+
+      const mediaDelta = promedio(deltasFloat);
+      const varDelta = promedio(deltasFloat.map(x => Math.pow(x - mediaDelta, 2)));
+      const huellaDelta = mediaDelta * Math.sqrt(varDelta);
+      const ultimoDelta = deltasFloat[deltasFloat.length - 1];
+
+      const nEfectivo = Math.min(n, 50);
+      let factorial = 1.0;
+      for (let k = 2; k <= nEfectivo; k++) factorial *= k;
+      const sNat = mnMs / factorial;
+
+      document.getElementById('m_bpm').innerText = `${bpmPromedio.toFixed(1)} BPM`;
+      document.getElementById('m_m0').innerText = `${m0Ms.toFixed(2)} ms`;
+      document.getElementById('m_mn').innerText = `Mn: ${mnMs.toFixed(2)} ms`;
+      document.getElementById('m_cons').innerText = `${conservacionPct.toFixed(2)}%`;
+      document.getElementById('m_factord').innerText = `Factor D: ${factorD.toFixed(5)}`;
+      document.getElementById('m_trayector').innerText = trayectorN.toFixed(5);
+      document.getElementById('m_dphi').innerText = ultimoDelta.toFixed(4);
+      document.getElementById('m_huella').innerText = `Huella: ${huellaDelta.toFixed(5)}`;
+      document.getElementById('m_snat').innerText = sNat.toExponential(4);
+
+      dibujarOndaComparativa(intervalosRR, m0Ms);
+      dibujarTrazaFase(deltasFloat);
+    }
+
+    function dibujarOndaVivo() {
+      const w = vivoCanvas.width;
+      const h = vivoCanvas.height;
+      vivoCtx.clearRect(0, 0, w, h);
+      if (bufferSeñal.length < 10) return;
+
+      const ventana = bufferSeñal.slice(-150);
+      const min = Math.min(...ventana);
+      const max = Math.max(...ventana);
+      const rango = (max - min) || 1;
+
+      vivoCtx.strokeStyle = "#ff4b4b";
+      vivoCtx.lineWidth = 2.5;
+      vivoCtx.beginPath();
+      for (let i = 0; i < ventana.length; i++) {
+        const x = (i / (ventana.length - 1)) * w;
+        const norm = (ventana[i] - min) / rango;
+        const y = h - (norm * (h - 24) + 12);
+        if (i === 0) vivoCtx.moveTo(x, y);
+        else vivoCtx.lineTo(x, y);
+      }
+      vivoCtx.stroke();
+    }
+
+    function dibujarOndaComparativa(rrList, m0Ms) {
+      const w = compCanvas.width;
+      const h = compCanvas.height;
+      compCtx.clearRect(0, 0, w, h);
+
+      const subRR = rrList.slice(-12);
+      const puntosMn = [];
+      const puntosM0 = [];
+
+      let faseMn = 0.0;
+      let faseM0 = 0.0;
+      const freqM0 = 1000.0 / m0Ms;
+
+      for (const rr of subRR) {
+        const dur = rr / 1000.0;
+        const pasos = 24;
+        const dt = dur / pasos;
+        const freqInst = 1000.0 / rr;
+
+        for (let s = 0; s < pasos; s++) {
+          faseMn += 2 * Math.PI * freqInst * dt;
+          faseM0 += 2 * Math.PI * freqM0 * dt;
+          puntosMn.push(Math.sin(faseMn) + 0.25 * Math.sin(2 * faseMn));
+          puntosM0.push(Math.sin(faseM0) + 0.25 * Math.sin(2 * faseM0));
+        }
+      }
+
+      trazarSerie(compCtx, puntosMn, w, h, "#ff4b4b", 2.2);
+      trazarSerie(compCtx, puntosM0, w, h, "#00cc96", 2.0);
+    }
+
+    function trazarSerie(ctx, datos, w, h, color, grosor) {
+      if (datos.length < 2) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = grosor;
+      ctx.beginPath();
+      for (let i = 0; i < datos.length; i++) {
+        const x = (i / (datos.length - 1)) * w;
+        const norm = (datos[i] + 1.3) / 2.6;
+        const y = h - (norm * (h - 24) + 12);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function dibujarTrazaFase(deltas) {
+      const w = faseCanvas.width;
+      const h = faseCanvas.height;
+      faseCtx.clearRect(0, 0, w, h);
+
+      const yCentro = h / 2;
+      faseCtx.strokeStyle = "#4b5563";
+      faseCtx.setLineDash([5, 5]);
+      faseCtx.lineWidth = 1;
+      faseCtx.beginPath();
+      faseCtx.moveTo(0, yCentro);
+      faseCtx.lineTo(w, yCentro);
+      faseCtx.stroke();
+      faseCtx.setLineDash([]);
+
+      if (deltas.length < 2) return;
+
+      const ventana = deltas.slice(-20);
+      const maxDesv = Math.max(0.05, ...ventana.map(d => Math.abs(d - 1.0)));
+
+      faseCtx.strokeStyle = "#38bdf8";
+      faseCtx.lineWidth = 2.5;
+      faseCtx.beginPath();
+
+      for (let i = 0; i < ventana.length; i++) {
+        const x = (i / (ventana.length - 1)) * w;
+        const desvNorm = (ventana[i] - 1.0) / maxDesv;
+        const y = yCentro - (desvNorm * (h / 2 - 16));
+        if (i === 0) faseCtx.moveTo(x, y);
+        else faseCtx.lineTo(x, y);
+      }
+      faseCtx.stroke();
+    }
+
+    function promedio(arr) {
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function copiarRR() {
+      const campo = document.getElementById('salidaRR');
+      campo.select();
+      navigator.clipboard.writeText(campo.value);
+      const btn = document.getElementById('btnCopiar');
+      btn.innerText = "¡Serie R-R Copiada!";
+      setTimeout(() => { btn.innerText = "Copiar Serie R-R"; }, 2000);
+    }
+  </script>
+</body>
+</html>
